@@ -414,14 +414,7 @@ function MentalHealth({ onBack }) {
     setAi(res);
     setLoading(false);
     setStep(2);
-    if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") {
-      pendo.track("mental_health_plan_generated", {
-        activity_type: choice.replace(/[^\w\s]/g, "").trim(),
-        mood_selection: mood,
-        has_additional_context: Boolean(goal),
-        followup_question: followups[choice]?.q || ""
-      });
-    }
+    pendo.track('mental_health_plan_generated', { activity: choice.replace(/[^\w\s]/g, '').trim(), mood, hasAdditionalContext: !!goal });
   };
 
   return (
@@ -563,6 +556,8 @@ function Career({ onBack }) {
   );
 
   const exportPDF = () => {
+    const sectionsCompleted = ['profile', 'resume', 'jobs', 'prep'].filter(k => results[k]);
+    pendo.track('career_report_exported', { sectionsCompleted, sectionsCount: sectionsCompleted.length });
     const esc = s => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const section = (icon, title, content) => {
       if (!content) return "";
@@ -620,7 +615,8 @@ function CareerStep({ step, setStep, profile, setProfile, results, updateResults
     setLoading(true); setAi("");
     const res = await callClaude(sys, usr);
     setAi(res); updateResults(key, res); setLoading(false);
-    return res;
+    const eventMap = { profile: 'career_profile_analyzed', resume: 'resume_reviewed', jobs: 'job_search_strategy_generated', prep: 'interview_prep_generated' };
+    if (eventMap[key]) pendo.track(eventMap[key], { role: profile.role, industry: profile.industry, yearsExperience: profile.years });
   };
 
   if (step === 0) return (
@@ -722,15 +718,7 @@ function Finance({ onBack }) {
       `Savings: ₹${data.savings}\nMonthly expenses currently: ₹${data.monthly}\nNotice period / severance: ${data.notice}\nDependents: ${data.dependents}\nBiggest fixed costs: ${data.fixed}`
     );
     setAi(res); setLoading(false);
-    if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") {
-      pendo.track("financial_plan_generated", {
-        has_savings: Boolean(data.savings),
-        has_monthly_expenses: Boolean(data.monthly),
-        has_severance_info: Boolean(data.notice),
-        has_dependents_info: Boolean(data.dependents),
-        has_fixed_costs: Boolean(data.fixed)
-      });
-    }
+    pendo.track('financial_plan_generated', { hasSeverance: !!data.notice, hasDependents: !!data.dependents, hasFixedCosts: !!data.fixed });
   };
 
   const ready = data.savings && data.monthly;
