@@ -572,6 +572,16 @@ function Career({ onBack }) {
     <script>window.onload=()=>{setTimeout(()=>window.print(),300)}<\/script></body></html>`;
     const w = window.open("", "_blank");
     if (!w) { alert("Please allow pop-ups for this page, then try again."); return; }
+    if (typeof pendo !== "undefined") {
+      pendo.track("career_report_exported", {
+        has_profile_insights: Boolean(results.profile),
+        has_resume_feedback: Boolean(results.resume),
+        has_job_strategy: Boolean(results.jobs),
+        has_interview_prep: Boolean(results.prep),
+        sections_completed_count: [results.profile, results.resume, results.jobs, results.prep].filter(Boolean).length,
+        role: profile.role
+      });
+    }
     w.document.write(html); w.document.close();
   };
 
@@ -624,7 +634,7 @@ function CareerStep({ step, setStep, profile, setProfile, results, updateResults
       <label style={{ fontSize: 12, fontWeight: 700, color: C.muted, display: "block", marginBottom: 6, letterSpacing: 0.5 }}>WHAT ARE YOU LOOKING FOR NEXT?</label>
       <Textarea rows={2} value={profile.goal} onChange={v => setProfile({ ...profile, goal: v })} placeholder="e.g. Senior role, pivot to a different industry..." />
       <div style={{ marginTop: 20, display: "flex", gap: 12, alignItems: "center" }}>
-        <Btn onClick={() => run("You are a compassionate career coach. Give 3–4 short warm actionable insights about their transferable strengths and target roles. Use bullet points. Under 200 words.", `Role:${profile.role} Industry:${profile.industry} Years:${profile.years} Skills:${profile.skills} Goal:${profile.goal}`, "profile")} disabled={!profile.role || !profile.skills || loading}>{loading ? "Analyzing…" : "✦ Get AI insights"}</Btn>
+        <Btn onClick={async () => { const res = await run("You are a compassionate career coach. Give 3–4 short warm actionable insights about their transferable strengths and target roles. Use bullet points. Under 200 words.", `Role:${profile.role} Industry:${profile.industry} Years:${profile.years} Skills:${profile.skills} Goal:${profile.goal}`, "profile"); if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") { pendo.track("career_profile_analyzed", { role: profile.role, industry: profile.industry, years_experience: profile.years, skills: profile.skills, has_goal: Boolean(profile.goal) }); } }} disabled={!profile.role || !profile.skills || loading}>{loading ? "Analyzing…" : "✦ Get AI insights"}</Btn>
         {ai && <Btn onClick={() => { setStep(1); setAi(""); }}>Next →</Btn>}
       </div>
       <AIBox loading={loading} text={ai} />
@@ -637,7 +647,7 @@ function CareerStep({ step, setStep, profile, setProfile, results, updateResults
       <p style={{ color: C.muted, fontSize: 14, marginBottom: 20 }}>Paste your resume or a few bullet points for instant expert feedback.</p>
       <Textarea rows={9} value={text} onChange={setText} placeholder={"Paste your resume text here...\n\n• Led cross-functional team of 8 to deliver...\n• Managed $2M budget and reduced costs by..."} />
       <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <Btn onClick={() => run("You are an expert resume coach. Give specific feedback in 4 areas: (1) Impact & metrics (2) Wording & clarity (3) Structure tips (4) Rewrite one weak bullet as a strong example. Use bold headers.", `Profile:${profile.role},${profile.skills}\nResume:\n${text}`, "resume")} disabled={!text || loading}>{loading ? "Reviewing…" : "✦ Review my resume"}</Btn>
+        <Btn onClick={async () => { const res = await run("You are an expert resume coach. Give specific feedback in 4 areas: (1) Impact & metrics (2) Wording & clarity (3) Structure tips (4) Rewrite one weak bullet as a strong example. Use bold headers.", `Profile:${profile.role},${profile.skills}\nResume:\n${text}`, "resume"); if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") { pendo.track("resume_reviewed", { resume_text_length: text.length, role: profile.role, skills: profile.skills }); } }} disabled={!text || loading}>{loading ? "Reviewing…" : "✦ Review my resume"}</Btn>
         {ai && <Btn onClick={() => { setStep(2); setAi(""); setText(""); }}>Next →</Btn>}
       </div>
       <AIBox loading={loading} text={ai} />
@@ -650,7 +660,7 @@ function CareerStep({ step, setStep, profile, setProfile, results, updateResults
       <p style={{ color: C.muted, fontSize: 14, marginBottom: 20 }}>Tell us your target and get a complete search plan.</p>
       <Textarea rows={2} value={text} onChange={setText} placeholder="e.g. Senior Product Manager at a startup, open to remote..." />
       <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <Btn onClick={() => run("You are a career strategist. Give: (1) 5 specific job titles to search with short explanation (2) 4 best platforms for this role (3) 3 networking moves for this week (4) One LinkedIn tip. Be specific.", `Background:${profile.role},${profile.industry},${profile.years},${profile.skills}\nTarget:${text || profile.goal}`, "jobs")} disabled={loading}>{loading ? "Building…" : "✦ Build my plan"}</Btn>
+        <Btn onClick={async () => { const res = await run("You are a career strategist. Give: (1) 5 specific job titles to search with short explanation (2) 4 best platforms for this role (3) 3 networking moves for this week (4) One LinkedIn tip. Be specific.", `Background:${profile.role},${profile.industry},${profile.years},${profile.skills}\nTarget:${text || profile.goal}`, "jobs"); if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") { pendo.track("job_search_strategy_generated", { has_custom_target: Boolean(text), role: profile.role, industry: profile.industry, years_experience: profile.years, skills: profile.skills }); } }} disabled={loading}>{loading ? "Building…" : "✦ Build my plan"}</Btn>
         {ai && <Btn onClick={() => { setStep(3); setAi(""); setText(""); }}>Next →</Btn>}
       </div>
       <AIBox loading={loading} text={ai} />
@@ -663,7 +673,7 @@ function CareerStep({ step, setStep, profile, setProfile, results, updateResults
       <p style={{ color: C.muted, fontSize: 14, marginBottom: 20 }}>Paste a job description and get tailored interview questions + tips.</p>
       <Textarea rows={7} value={text} onChange={setText} placeholder="Paste the job description here..." />
       <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <Btn onClick={() => run("You are an interview coach. Give: (1) 5 tailored interview questions for this role (2) For each, a specific tip using their background (3) 2 questions they should ask the interviewer. Be specific.", `Candidate:${profile.role},${profile.skills},${profile.years}\nJob:\n${text}`, "prep")} disabled={!text || loading}>{loading ? "Preparing…" : "✦ Prepare me"}</Btn>
+        <Btn onClick={async () => { const res = await run("You are an interview coach. Give: (1) 5 tailored interview questions for this role (2) For each, a specific tip using their background (3) 2 questions they should ask the interviewer. Be specific.", `Candidate:${profile.role},${profile.skills},${profile.years}\nJob:\n${text}`, "prep"); if (res && !res.startsWith("⚠️") && typeof pendo !== "undefined") { pendo.track("interview_prep_generated", { job_description_length: text.length, role: profile.role, skills: profile.skills, years_experience: profile.years }); } }} disabled={!text || loading}>{loading ? "Preparing…" : "✦ Prepare me"}</Btn>
         {ai && <Btn onClick={() => { setStep(4); setAi(""); setText(""); }}>Next: Export →</Btn>}
       </div>
       <AIBox loading={loading} text={ai} />
